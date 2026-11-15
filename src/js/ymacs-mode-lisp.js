@@ -603,7 +603,7 @@ export class Ymacs_Lang_Lisp extends Ymacs_BaseLang {
         syntax_word_sexp: /^[-:0-9_*%+/@&$.=~\p{L}]$/u,
         paredit_space_before(pair_a, pair_b, backslash) {
             if (pair_a === "❰") return false;
-            return !this.cmd("lisp_in_string") && !this.looking_back(/[\s\(\[\{,.@'`#:\\]/g);
+            return !this.cmd("lisp_in_string") && !this.looking_back(/(?:#[+-]?|[\s\(\[\{,.@'`:\\])/g);
         },
         lisp_mode: true,
     };
