@@ -232,7 +232,7 @@ let COMMANDS = {
             this.setMark(this.point());
             this.transientMarker.swap(this.caretMarker);
         }
-        else if (paren?.outer) {
+        else if (paren?.outer && this._rowcol.col < paren.c2) {
             this.cmd("goto_char", this._rowColToPosition(paren.outer.l1, paren.outer.c1));
             this.ensureTransientMark();
             this.cmd("goto_char", this._rowColToPosition(paren.outer.l2, paren.outer.c2));
