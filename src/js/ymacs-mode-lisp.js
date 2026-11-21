@@ -88,45 +88,15 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
         }
         function read_regexp() {
             var str = read_escaped("/", "/", true);
-            var mods = read_while(function(ch){
-                if (ch) switch (ch.toLowerCase()) {
-                  case "y":
-                  case "m":
-                  case "g":
-                  case "i":
-                    return true;
-                }
-            }).toLowerCase();
+            var mods = read_while(ch => /^[dgimsuvy]$/i.test(ch)).toLowerCase();
             return { pattern: str, modifiers: mods };
         }
-        function is_symbol_char(ch) {
+        function is_terminating_char(ch) {
+            if (ch === null) return true;
             if (sl_mode && "❰❱".includes(ch)) {
-                return false;
+                return true;
             }
-            switch (ch) {
-              case null:
-              case "(":
-              case ")":
-              case "{":
-              case "}":
-              case "[":
-              case "]":
-              case "#":
-              case ";":
-              case "`":
-              case "'":
-              case "\"":
-              case "|":
-              case " ":
-              case "\n":
-              case "\t":
-              case "\x0C":
-              case "\u2028":
-              case "\u2029":
-              case "\xA0":
-                return false;
-            }
-            return true;
+            return "(){}[]#;`',\"| \n\t\x0C\u2028\u2029\xA0".includes(ch);
         }
         function read_symbol(embexp) {
             let esc = false;
@@ -151,7 +121,7 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
                     }
                 } else if (esc) {
                     out += next();
-                } else if (is_symbol_char(ch)) {
+                } else if (!is_terminating_char(ch)) {
                     out += next();
                 } else {
                     return out;
@@ -188,13 +158,15 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
                     return token("template", read_string_template, -2);
                 }
             }
-            switch (peek()) {
+            if (argument) switch (peek()) {
               case "#":
                 next();
                 return token("refget", () => argument, m[0].length - 2);
               case "=":
                 next();
                 return token("refset", () => ({ ref: argument, ...read_token() }), m[0].length - 2);
+            }
+            switch (peek()) {
               case "\\":
                 next();
                 return token("char", read_char, -1);
