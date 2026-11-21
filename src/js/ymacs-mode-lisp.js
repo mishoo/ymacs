@@ -173,6 +173,12 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
         }
         function read_sharp() {
             skip("#");
+            let m = input.looking_at(/^[0-9]+/);
+            let argument = null;
+            if (m) {
+                input.skip_col(m[0].length);
+                argument = parseInt(m[0], 10);
+            }
             if (sl_mode) {
                 if (peek() === "❰") {
                     return token("template", read_string_template, -1);
@@ -182,28 +188,32 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
                     return token("template", read_string_template, -2);
                 }
             }
-            let m;
-            if ((m = input.looking_at(/^[0-9]+/))) {
-                input.skip_col(m[0].length);
-                if (peek() === "#") {
-                    next();
-                    return token("refget", () => parseInt(m[0], 10), m[0].length - 2);
-                }
-                skip("=");
-                let tok = token("refset", () => ({
-                    ref: parseInt(m[0], 10),
-                    ...read_token()
-                }), m[0].length - 2);
-                return tok;
-            }
             switch (peek()) {
-              case "\\": next(); return token("char", read_char, -1);
-              case "/": return token("regexp", read_regexp, -1);
-              case "(": return token("vector", read_list.bind(null, "(", ")"), -1);
-              case "'": next(); return token("function", read_token, -1);
-              case "|": next(); return token("comment", read_multiline_comment, -1);
-              case ".": next(); return token("readeval", read_token, -1);
-              case ":": next(); return token("freesymbol", read_token, -1);
+              case "#":
+                next();
+                return token("refget", () => argument, m[0].length - 2);
+              case "=":
+                next();
+                return token("refset", () => ({ ref: argument, ...read_token() }), m[0].length - 2);
+              case "\\":
+                next();
+                return token("char", read_char, -1);
+              case "/":
+                return token("regexp", read_regexp, -1);
+              case "(":
+                return token("vector", read_list.bind(null, "(", ")"), -1);
+              case "'":
+                next();
+                return token("function", read_token, -1);
+              case "|":
+                next();
+                return token("comment", read_multiline_comment, -1);
+              case ".":
+                next();
+                return token("readeval", read_token, -1);
+              case ":":
+                next();
+                return token("freesymbol", read_token, -1);
               default:
                 return token("unknown", read_token, -1);
             }
@@ -355,7 +365,8 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
                 caret = pos;
                 return token("list", read_all);
             },
-            read: function() {
+            read: function(pos) {
+                caret = pos;
                 return read_token();
             },
             prev_exp: function() {
@@ -419,7 +430,16 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
                 var p = QuickParser(this);
                 p.parse(this.point());
                 var tok = p.next_exp();
-                if (tok) this.cmd("goto_char", tok.end);
+                if (tok && /^(?:string|comment)$/.test(tok.type) && this.point() < tok.end) {
+                    p = QuickParser(this, this.point());
+                    let next = p.read(tok.end);
+                    if (next.end < tok.end) {
+                        tok = next;
+                    }
+                }
+                if (tok) {
+                    this.cmd("goto_char", tok.end);
+                }
             } else {
                 return this.cmd("paredit_forward_sexp", ...args);
             }
@@ -430,7 +450,17 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
                 var p = QuickParser(this);
                 p.parse(this.point());
                 var tok = p.prev_exp();
-                if (tok) this.cmd("goto_char", tok.start);
+                if (tok && /^(?:string|comment)$/.test(tok.type) && this.point() < tok.end) {
+                    p = QuickParser(this, tok.start + 1);
+                    p.parse(this.point());
+                    let prev = p.prev_exp();
+                    if (prev) {
+                        tok = prev;
+                    }
+                }
+                if (tok) {
+                    this.cmd("goto_char", tok.start);
+                }
             } else {
                 return this.cmd("paredit_backward_sexp", ...args);
             }
