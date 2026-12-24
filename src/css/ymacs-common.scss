@@ -33,6 +33,7 @@
   flex-direction: column;
   flex-grow: 1;
   container-type: inline-size;
+  content-visibility: auto;
 }
 
 // disable current line bg when certain overlays are displayed
@@ -67,6 +68,7 @@
   overflow: hidden;
   position: relative;
   flex-grow: 1;
+  content-visibility: auto;
 }
 
 .Ymacs_Modeline {
@@ -83,6 +85,7 @@
   z-index: 20;
   position: relative;
   padding-left: 5px;
+  content-visibility: auto;
 }
 
 .Ymacs_Minibuffer {
