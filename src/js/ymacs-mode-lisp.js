@@ -16,8 +16,13 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
     }
 
     function QuickParser(buffer, pos) {
+        let caret_token = null;
+        let list_index = 0;
+        let caret = null;
+        let parent = null;
+        let cont_exp = null;
         let sl_mode = buffer.tokenizer?.theParser?._sl_mode;
-        var input = new Ymacs_Simple_Stream({ buffer: buffer, pos: pos });
+        let input = new Ymacs_Simple_Stream({ buffer: buffer, pos: pos });
         function peek() { return input.peek() }
         function next() { return input.next() }
         function skip_ws() {
@@ -285,11 +290,6 @@ import { Ymacs_BaseLang } from "./ymacs-baselang.js";
             }
             return ret;
         }
-        var caret_token = null;
-        var list_index = 0;
-        var caret = null;
-        var parent = null;
-        var cont_exp = null;
         function token(type, reader, adjust_start) {
             if (adjust_start == null) adjust_start = 0;
             var save_parent = parent;
@@ -621,7 +621,7 @@ export class Ymacs_Lang_Lisp extends Ymacs_BaseLang {
     }
 
     readName() {
-        if (!this._rxSpecial) return super.readName();
+        //if (!this._rxSpecial) return super.readName();
         let s = this._stream, name = s.peek();
         if (this.isNameChar(name)) {
             let col = s.col++, ch;
@@ -629,7 +629,13 @@ export class Ymacs_Lang_Lisp extends Ymacs_BaseLang {
                 name += ch;
                 s.col++;
             }
-            return { line: s.line, c1: col, c2: s.col, id: name };
+            let tok = { line: s.line, c1: col, c2: s.col, id: name };
+            let m = /^([^:]+):./.exec(name);
+            if (m) {
+                tok.pak = m[1];
+                tok.pak_end_col = col + m[1].length;
+            }
+            return tok;
         }
     }
 
@@ -781,7 +787,20 @@ export class Ymacs_Lang_Lisp extends Ymacs_BaseLang {
             }
             m.type = type;
             this.newArg(m);
-            this.token(m, type);
+            if (!type && m.pak_end_col) {
+                this.token({
+                    line: m.line,
+                    c1: m.c1,
+                    c2: m.pak_end_col,
+                }, "package-name");
+                this.token({
+                    line: m.line,
+                    c1: m.pak_end_col,
+                    c2: m.c2,
+                });
+            } else {
+                this.token(m, type);
+            }
             return true;
         }
     }

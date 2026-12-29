@@ -43,6 +43,7 @@
     ( ".builtin"               (font-lock-builtin-face)                                            )
     ( ".function-name"         (font-lock-function-name-face)                                      )
     ( ".variable-name"         (font-lock-variable-name-face)                                      )
+    ( ".package-name"          (package-name)                                                      )
     ( ".constant"              (font-lock-constant-face)                                           )
     ( ".string"                (font-lock-string-face)                                             )
     ( ".string-starter"        (font-lock-string-face)                                             )
@@ -259,7 +260,7 @@
   (set-face-attribute 'gnus-group-mail-1 nil :inherit nil)
   (set-face-attribute 'gnus-group-mail-2 nil :inherit nil)
   (set-face-attribute 'gnus-group-mail-3 nil :inherit nil)
-  
+
   (set-face-attribute 'gnus-group-news-1 nil :inherit nil)
   (set-face-attribute 'gnus-group-news-2 nil :inherit nil)
   (set-face-attribute 'gnus-group-news-3 nil :inherit nil)
